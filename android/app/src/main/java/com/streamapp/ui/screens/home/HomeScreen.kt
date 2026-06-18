@@ -28,6 +28,8 @@ import com.streamapp.data.api.SportsMatch
 import com.streamapp.data.local.CachedCategory
 import com.streamapp.data.local.CachedChannel
 import com.streamapp.ui.theme.*
+import com.streamapp.ui.util.getCountryFlag
+import com.streamapp.ui.util.getTeamCountryCode
 import com.streamapp.ui.viewmodel.HomeViewModel
 
 @Composable
@@ -154,42 +156,54 @@ private fun HomeTopBar(onMenuClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
                 .statusBarsPadding(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onMenuClick) {
-                Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = TextPrimary, modifier = Modifier.size(26.dp))
+            IconButton(onClick = onMenuClick, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = TextPrimary, modifier = Modifier.size(24.dp))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(Brush.linearGradient(listOf(GradientStart, GradientEnd))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Background, modifier = Modifier.size(18.dp))
+                    Text("S", style = MaterialTheme.typography.titleLarge, color = Background, fontWeight = FontWeight.Black)
                 }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "StreamApp",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
+                Spacer(Modifier.width(6.dp))
+                Column {
+                    Text(
+                        text = "Sportzfy",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = "Live Sports",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Primary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                IconButton(onClick = { }) {
-                    Icon(Icons.Rounded.BookmarkBorder, contentDescription = "Favorites", tint = TextSecondary, modifier = Modifier.size(24.dp))
+            
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(onClick = { }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Rounded.BookmarkBorder, contentDescription = "Favorites", tint = TextSecondary, modifier = Modifier.size(22.dp))
                 }
-                IconButton(onClick = { }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = TextSecondary, modifier = Modifier.size(24.dp))
+                IconButton(onClick = { }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = TextSecondary, modifier = Modifier.size(22.dp))
                 }
-                Box {
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Rounded.Notifications, contentDescription = "Notifications", tint = TextSecondary, modifier = Modifier.size(24.dp))
+                Box(modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { }, modifier = Modifier.fillMaxSize()) {
+                        Icon(Icons.Rounded.Notifications, contentDescription = "Notifications", tint = TextSecondary, modifier = Modifier.size(22.dp))
                     }
                     Box(
                         modifier = Modifier
@@ -383,18 +397,17 @@ private fun MatchCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TeamBlock(name = match.team1Name.ifEmpty { "Team 1" })
-                Spacer(Modifier.width(12.dp))
+                TeamBlock(name = match.team1Name.ifEmpty { "Team 1" }, modifier = Modifier.weight(1f))
                 Box(
-                    modifier = Modifier.size(32.dp).clip(CircleShape).background(Primary.copy(alpha = 0.1f)),
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(Primary.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("VS", color = Primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("VS", color = Primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.width(12.dp))
-                TeamBlock(name = match.team2Name.ifEmpty { "Team 2" })
+                TeamBlock(name = match.team2Name.ifEmpty { "Team 2" }, modifier = Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(8.dp))
@@ -434,18 +447,27 @@ private fun MatchCard(
 }
 
 @Composable
-private fun TeamBlock(name: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier.size(28.dp).clip(CircleShape).background(SurfaceVariant),
-            contentAlignment = Alignment.Center
+private fun TeamBlock(name: String, modifier: Modifier = Modifier) {
+    val countryCode = getTeamCountryCode(name)
+    val flagEmoji = getCountryFlag(countryCode)
+    
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Surface(
+            modifier = Modifier.size(40.dp).clip(CircleShape),
+            color = SurfaceVariant,
+            shadowElevation = 2.dp
         ) {
-            Text(text = name.take(2).uppercase(), color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Text(text = flagEmoji, fontSize = 22.sp)
+            }
         }
-        Spacer(Modifier.width(8.dp))
         Text(
             text = name, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp)
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
         )
     }
 }

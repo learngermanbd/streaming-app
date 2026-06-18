@@ -173,19 +173,33 @@ fun PlayerScreen(
                 exit = fadeOut() + slideOutVertically { it }
             ) {
                 Box(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(
-                    Brush.verticalGradient(listOf(Background.copy(alpha = 0f), Background.copy(alpha = 0.85f)))
-                ).padding(vertical = 16.dp)) {
+                    Brush.verticalGradient(listOf(Background.copy(alpha = 0f), Background.copy(alpha = 0.9f)))
+                ).padding(vertical = 20.dp)) {
                     Column {
-                        Text("Switch Channel", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(uiState.links.take(10)) { link ->
-                                Surface(modifier = Modifier.width(80.dp).clickable { viewModel.selectLink(link.url) }, shape = RoundedCornerShape(12.dp), color = if (link.url == uiState.activeUrl) Primary.copy(alpha = 0.2f) else GlassWhite) {
-                                    Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Primary.copy(alpha = 0.15f), Secondary.copy(alpha = 0.1f)))), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Rounded.Tv, contentDescription = null, tint = Primary, modifier = Modifier.size(22.dp))
+                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Choose Channel", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Surface(shape = RoundedCornerShape(6.dp), color = LiveRed) {
+                                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(TextPrimary))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("GO LIVE", color = TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            items(uiState.links.take(8)) { link ->
+                                Surface(
+                                    modifier = Modifier.width(90.dp).clickable { viewModel.selectLink(link.url) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (link.url == uiState.activeUrl) Primary.copy(alpha = 0.25f) else SurfaceVariant.copy(alpha = 0.6f),
+                                    shadowElevation = if (link.url == uiState.activeUrl) 4.dp else 0.dp
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Primary.copy(alpha = 0.2f), Secondary.copy(alpha = 0.15f)))), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Rounded.Tv, contentDescription = null, tint = if (link.url == uiState.activeUrl) Primary else TextSecondary, modifier = Modifier.size(24.dp))
                                         }
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(text = link.label, color = if (link.url == uiState.activeUrl) Primary else TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(text = link.label, color = if (link.url == uiState.activeUrl) Primary else TextSecondary, fontSize = 11.sp, fontWeight = if (link.url == uiState.activeUrl) FontWeight.Bold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                     }
                                 }
                             }
