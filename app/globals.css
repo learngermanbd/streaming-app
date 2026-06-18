@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0e1320;
+  --surface: #161b2a;
+  --surface-2: #1a2030;
+  --border: #232a40;
+  --cyan: #34cfe6;
+  --cyan-dim: #2bb6cc;
+  --live: #e01b2e;
+  --text: #ffffff;
+  --text-dim: #aeb6cc;
+  --text-faint: #6a72a0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-cyan: var(--cyan);
+  --color-cyan-dim: var(--cyan-dim);
+  --color-live: var(--live);
+  --color-text: var(--text);
+  --color-text-dim: var(--text-dim);
+  --color-text-faint: var(--text-faint);
+  --font-sans: var(--font-sans);
+}
+
+html,
+body {
+  background: #05070c;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 14s linear infinite;
+  white-space: nowrap;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
