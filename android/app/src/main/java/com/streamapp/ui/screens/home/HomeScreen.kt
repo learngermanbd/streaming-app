@@ -1,0 +1,563 @@
+package com.streamapp.ui.screens.home
+
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.streamapp.data.api.SportsMatch
+import com.streamapp.data.local.CachedCategory
+import com.streamapp.data.local.CachedChannel
+import com.streamapp.ui.theme.*
+import com.streamapp.ui.viewmodel.HomeViewModel
+
+@Composable
+fun HomeScreen(
+    onMenuClick: () -> Unit,
+    onCategoryClick: (Int, String) -> Unit,
+    onChannelClick: (Int, String) -> Unit,
+    onLiveClick: () -> Unit,
+    onViewAllCategories: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+    ) {
+        HomeTopBar(onMenuClick = onMenuClick)
+
+        if (uiState.isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Primary)
+            }
+        } else if (uiState.error != null) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = TextTertiary, modifier = Modifier.size(64.dp))
+                    Spacer(Modifier.height(16.dp))
+                    Text("Could not load data", style = MaterialTheme.typography.titleMedium, color = TextSecondary)
+                    Spacer(Modifier.height(20.dp))
+                    Button(onClick = { viewModel.loadHome() }, colors = ButtonDefaults.buttonColors(containerColor = Primary)) {
+                        Text("Retry", color = Background)
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
+                // Category selector row
+                item {
+                    CategoryChipRow(
+                        categories = uiState.categories,
+                        selectedId = uiState.selectedCategoryId,
+                        onCategoryClick = { id -> viewModel.selectCategory(id) },
+                        onAllSelected = { viewModel.selectCategory(null) }
+                    )
+                }
+
+                // Tab row
+                item {
+                    MatchTabRow(
+                        selectedTab = uiState.selectedTab,
+                        onTabSelected = { viewModel.selectTab(it) }
+                    )
+                }
+
+                // Match cards (if matches exist)
+                val filteredMatches = when (uiState.selectedTab) {
+                    1 -> uiState.matches.filter { it.status == "live" }
+                    2 -> uiState.matches.filter { it.status == "upcoming" }
+                    else -> uiState.matches
+                }
+
+                if (filteredMatches.isNotEmpty()) {
+                    items(filteredMatches) { match ->
+                        MatchCard(
+                            match = match,
+                            onClick = { match.channelId?.let { cid -> onChannelClick(cid, match.title) } }
+                        )
+                    }
+                }
+
+                // Fallback: channel list when no matches
+                val showChannels = filteredMatches.isEmpty()
+                if (showChannels) {
+                    val filteredChannels = buildList {
+                        val source = when (uiState.selectedTab) {
+                            1 -> uiState.liveChannels
+                            else -> uiState.allChannels
+                        }
+                        addAll(
+                            if (uiState.selectedCategoryId != null) {
+                                source.filter { it.categoryId == uiState.selectedCategoryId }
+                            } else {
+                                source
+                            }
+                        )
+                    }
+
+                    if (filteredChannels.isNotEmpty()) {
+                        items(filteredChannels, key = { it.id }) { channel ->
+                            GlassChannelCard(
+                                channel = channel,
+                                onClick = { onChannelClick(channel.id, channel.name) }
+                            )
+                        }
+                    } else {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 48.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Rounded.VideocamOff, contentDescription = null, tint = TextTertiary, modifier = Modifier.size(48.dp))
+                                    Spacer(Modifier.height(12.dp))
+                                    Text("No content available", color = TextSecondary, fontSize = 14.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTopBar(onMenuClick: () -> Unit) {
+    Surface(color = Background, shadowElevation = 0.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp)
+                .statusBarsPadding(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onMenuClick) {
+                Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = TextPrimary, modifier = Modifier.size(26.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(GradientStart, GradientEnd))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Background, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "StreamApp",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                IconButton(onClick = { }) {
+                    Icon(Icons.Rounded.BookmarkBorder, contentDescription = "Favorites", tint = TextSecondary, modifier = Modifier.size(24.dp))
+                }
+                IconButton(onClick = { }) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = TextSecondary, modifier = Modifier.size(24.dp))
+                }
+                Box {
+                    IconButton(onClick = { }) {
+                        Icon(Icons.Rounded.Notifications, contentDescription = "Notifications", tint = TextSecondary, modifier = Modifier.size(24.dp))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(LiveRed)
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-4).dp, y = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChipRow(
+    categories: List<CachedCategory>,
+    selectedId: Int?,
+    onCategoryClick: (Int) -> Unit,
+    onAllSelected: () -> Unit
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            CategoryChip(
+                name = "All",
+                badgeCount = null,
+                isSelected = selectedId == null,
+                onClick = onAllSelected
+            )
+        }
+        items(categories, key = { it.id }) { category ->
+            CategoryChip(
+                name = category.name,
+                badgeCount = if (category.slug == "live-tv") 3 else null,
+                isSelected = selectedId == category.id,
+                onClick = { onCategoryClick(category.id) }
+            )
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+}
+
+@Composable
+private fun CategoryChip(
+    name: String,
+    badgeCount: Int?,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (isSelected) Primary else SurfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = name,
+                color = if (isSelected) Background else TextSecondary,
+                fontSize = 13.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+            )
+            if (badgeCount != null && badgeCount > 0) {
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(LiveRed),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$badgeCount",
+                        color = TextPrimary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatchTabRow(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    val tabs = listOf("Recent", "Live", "Upcoming")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .height(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(SurfaceVariant),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        tabs.forEachIndexed { index, title ->
+            val isSelected = selectedTab == index
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isSelected) Primary.copy(alpha = 0.15f) else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable { onTabSelected(index) },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (index == 1) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (isSelected) Primary else LiveRed),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        text = title,
+                        color = if (isSelected) Primary else TabInactive,
+                        fontSize = 13.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+}
+
+@Composable
+private fun MatchCard(
+    match: SportsMatch,
+    onClick: () -> Unit
+) {
+    val isLive = match.status == "live"
+    val isUpcoming = match.status == "upcoming"
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Surface)
+            .clickable(onClick = onClick)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isLive) {
+                    Surface(shape = RoundedCornerShape(4.dp), color = LiveRed) {
+                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(TextPrimary))
+                            Spacer(Modifier.width(5.dp))
+                            Text("LIVE", color = TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                } else if (isUpcoming) {
+                    Text(
+                        text = match.startTime?.let { formatTime(it) } ?: "Upcoming",
+                        color = Warning,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    Text(
+                        text = match.startTime?.let { formatTime(it) } ?: "Recent",
+                        color = TextTertiary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                if (isLive) {
+                    Text(text = "00:00", color = LiveRed, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TeamBlock(name = match.team1Name.ifEmpty { "Team 1" })
+                Spacer(Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier.size(32.dp).clip(CircleShape).background(Primary.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("VS", color = Primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(12.dp))
+                TeamBlock(name = match.team2Name.ifEmpty { "Team 2" })
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = match.title.ifEmpty { "Live Match" },
+                color = TextTertiary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            if (isLive) {
+                Box(modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(GlassWhite)) {
+                    Box(modifier = Modifier.fillMaxWidth(0.6f).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(LiveRed))
+                }
+            } else if (isUpcoming) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Schedule, contentDescription = null, tint = Warning, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = match.startTime?.let { formatCountdown(it) } ?: "Starting soon",
+                        color = Warning,
+                        fontSize = 11.sp
+                    )
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Visibility, contentDescription = null, tint = TextTertiary, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Match completed", color = TextTertiary, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamBlock(name: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier.size(28.dp).clip(CircleShape).background(SurfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = name.take(2).uppercase(), color = TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = name, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp)
+        )
+    }
+}
+
+private fun formatTime(timeStr: String): String {
+    return try {
+        timeStr.substringAfter("T").take(5)
+    } catch (_: Exception) { timeStr }
+}
+
+private fun formatCountdown(timeStr: String): String {
+    if (timeStr.length < 16) return timeStr
+    return try { "Starts ${timeStr.take(10)}" } catch (_: Exception) { timeStr }
+}
+
+@Composable
+private fun GlassChannelCard(
+    channel: CachedChannel,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(GlassSurface)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Primary.copy(alpha = 0.2f), Secondary.copy(alpha = 0.2f))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.Tv,
+                    contentDescription = null,
+                    tint = Primary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = channel.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (channel.isLive == 1) {
+                        Spacer(Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = LiveRed.copy(alpha = 0.15f)
+                        ) {
+                            Text(
+                                text = " LIVE ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LiveRed,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    if (channel.featured == 1) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = "Featured",
+                            tint = Warning,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "Tap to watch",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextTertiary
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Primary.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.PlayArrow,
+                    contentDescription = "Play",
+                    tint = Primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}

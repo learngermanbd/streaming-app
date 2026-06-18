@@ -1,0 +1,20 @@
+services:
+  api:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+    volumes:
+      - ./backend/sportzfy.db:/app/sportzfy.db
+
+  bot:
+    build: ./backend
+    command: node telegram-bot.js
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+    depends_on:
+      - api
+    volumes:
+      - ./backend/sportzfy.db:/app/sportzfy.db

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamApp — Full Preview & Setup Guide</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--bg2:#12121a;--bg3:#1a1a28;--bg4:#20203a;--text:#e8e8f0;--text2:#9898b0;--text3:#6a6a80;--accent:#00c897;--accent2:#7c5cfc;--red:#ef4444;--orange:#f59e0b;--border:1px solid #2a2a3a}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;font-size:15px}
+header{background:linear-gradient(135deg,#0a0a0f 0%,#1a1a28 100%);border-bottom:var(--border);padding:40px 32px;text-align:center}
+header h1{font-size:2.5rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+header p{color:var(--text2);font-size:1.05rem;max-width:600px;margin:0 auto}
+.container{max-width:960px;margin:0 auto;padding:32px 24px}
+section{margin-bottom:40px}
+h2{font-size:1.5rem;color:var(--accent);margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+h3{font-size:1.1rem;color:var(--text);margin-bottom:10px;margin-top:20px}
+p,li{color:var(--text2);margin-bottom:8px}
+code{background:var(--bg3);padding:2px 6px;border-radius:4px;color:var(--accent);font-size:0.85rem}
+pre{background:var(--bg3);border:var(--border);border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:0.82rem;line-height:1.5;margin:10px 0;color:var(--text)}
+pre .c{color:#5a7a8a}pre .k{color:#7c5cfc}pre .s{color:#00c897}pre .f{color:#f59e0b}
+
+/* Feature cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--bg2);border:var(--border);border-radius:10px;padding:16px}
+.card h4{color:var(--accent);font-size:0.95rem;margin-bottom:6px}
+.card p{font-size:0.85rem;color:var(--text2);margin:0}
+
+/* Steps */
+.step{display:flex;gap:14px;padding:14px;background:var(--bg2);border:var(--border);border-radius:10px;margin-bottom:10px;align-items:flex-start}
+.step-num{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0}
+.step-content{flex:1}
+.step-content strong{color:var(--text);display:block;margin-bottom:2px;font-size:0.95rem}
+.step-content p{margin:0;font-size:0.85rem;color:var(--text2)}
+
+/* Badge */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.78rem;font-weight:600}
+.badge.green{background:rgba(0,200,151,0.15);color:var(--accent)}
+.badge.red{background:rgba(239,68,68,0.15);color:var(--red)}
+.badge.purple{background:rgba(124,92,252,0.15);color:var(--accent2)}
+.badge.orange{background:rgba(245,158,11,0.15);color:var(--orange)}
+
+/* Architecture diagram */
+.diagram{background:var(--bg3);border:var(--border);border-radius:12px;padding:24px;margin:16px 0;text-align:center}
+.diagram .box{display:inline-block;background:var(--bg2);border:2px solid var(--accent);border-radius:8px;padding:10px 20px;margin:4px;font-size:0.85rem;font-weight:600;color:var(--text)}
+.diagram .box.purple{border-color:var(--accent2)}
+.diagram .box.orange{border-color:var(--orange)}
+.diagram .arrow{color:var(--text3);font-size:1.2rem;margin:0 4px}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:0.85rem;margin:10px 0}
+th{background:var(--bg3);text-align:left;padding:8px 10px;font-weight:600;border-bottom:2px solid #22223a;color:var(--text)}
+td{padding:8px 10px;border-bottom:var(--border);color:var(--text2)}
+
+/* Screenshot placeholder */
+.screenshot{background:var(--bg3);border:var(--border);border-radius:12px;padding:20px;text-align:center;margin:12px 0}
+.screenshot .screen-img{background:var(--bg4);border-radius:8px;padding:16px;margin:8px 0;font-family:monospace;font-size:0.82rem;text-align:left;line-height:1.6;color:var(--text2)}
+.screenshot .screen-img .header-bar{background:var(--bg2);padding:8px 12px;border-radius:6px;margin-bottom:8px;display:flex;justify-content:space-between}
+.screenshot .screen-img .header-bar .title{color:var(--accent);font-weight:600}
+
+.btn{display:inline-block;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:0.9rem;font-weight:600;text-decoration:none;transition:all 0.15s}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{opacity:0.9}
+.btn-secondary{background:var(--bg3);color:var(--text);border:var(--border)}
+.btn-secondary:hover{background:var(--bg4)}
+
+.file-tree{font-family:monospace;font-size:0.82rem;background:var(--bg3);border:var(--border);border-radius:8px;padding:14px;line-height:1.7}
+.file-tree .dir{color:var(--accent)}
+.file-tree .file{color:var(--text2);margin-left:20px}
+.file-tree .highlight{color:var(--accent2);font-weight:600}
+
+@media(max-width:600px){
+  header h1{font-size:1.6rem}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>StreamApp</h1>
+  <p>Full-featured live sports streaming platform — backend API, admin panel, Telegram bot, and Android app</p>
+</header>
+
+<div class="container">
+
+<!-- ===== OVERVIEW ===== -->
+<section>
+  <h2>📋 Overview</h2>
+  <p>StreamApp is a complete live streaming platform built from reverse engineering Sportzfy v22. It allows you to aggregate IPTV M3U playlists, manage channels and categories, auto-check stream health, and serve content to an Android app — all self-hosted with zero recurring costs.</p>
+
+  <div class="grid">
+    <div class="card"><h4>🚀 Backend API</h4><p>Node.js + Express + SQLite. 40+ REST endpoints for channels, streaming, analytics, admin CRUD.</p></div>
+    <div class="card"><h4>📊 Admin Panel</h4><p>Full CRUD dashboard — 8 tabs, modals, search, filters, toast notifications, dark glass-morphism UI.</p></div>
+    <div class="card"><h4>📥 M3U Importer</h4><p>Import from URL or paste raw text. Auto-creates categories/channels/links. Dedupes by name & URL.</p></div>
+    <div class="card"><h4>⏰ Auto-Scheduler</h4><p>Daily M3U refresh. Runs at boot + every 60s. Tracks last run results with success/error badges.</p></div>
+    <div class="card"><h4>🩺 Health Checker</h4><p>Validates HLS streams every 60s. Flags dead links with 💀. Orders healthy links first in player.</p></div>
+    <div class="card"><h4>🤖 Telegram Bot</h4><p>Users submit stream links via /submit. Auto-validates HLS. Tracks submissions & approvals.</p></div>
+    <div class="card"><h4>📱 Android App</h4><p>Kotlin + Jetpack Compose + Media3 ExoPlayer. HLS playback, PiP, glass-morphism design.</p></div>
+    <div class="card"><h4>🐳 Docker Ready</h4><p>Dockerfile + docker-compose.yml for one-command deployment.</p></div>
+  </div>
+</section>
+
+<!-- ===== ARCHITECTURE ===== -->
+<section>
+  <h2>🏗️ Architecture</h2>
+  <div class="diagram">
+    <div class="box orange">M3U Playlist<br><span style="font-size:0.75rem;color:var(--text3)">IPTV URL</span></div>
+    <span class="arrow">→</span>
+    <div class="box">Backend API<br><span style="font-size:0.75rem;color:var(--text3)">Node.js :3000</span></div>
+    <span class="arrow">→</span>
+    <div class="box purple">SQLite DB<br><span style="font-size:0.75rem;color:var(--text3)">6+ tables</span></div>
+    <br>
+    <div class="box" style="margin-top:8px">📊 Admin Panel<br><span style="font-size:0.75rem;color:var(--text3)">Browser /admin</span></div>
+    <span class="arrow">←</span>
+    <div class="box purple">🤖 Telegram Bot<br><span style="font-size:0.75rem;color:var(--text3)">node-telegram-bot-api</span></div>
+    <br>
+    <div class="box" style="margin-top:8px">📱 Android App<br><span style="font-size:0.75rem;color:var(--text3)">Kotlin + ExoPlayer</span></div>
+    <span class="arrow">→</span>
+    <div class="box orange">HLS Streams<br><span style="font-size:0.75rem;color:var(--text3)">.m3u8 playback</span></div>
+  </div>
+</section>
+
+<!-- ===== WHAT IT LOOKS LIKE ===== -->
+<section>
+  <h2>🖥️ Admin Panel Preview</h2>
+
+  <h3>📊 Dashboard</h3>
+  <div class="screenshot">
+    <div class="screen-img">
+      <div class="header-bar"><span class="title">StreamApp Admin</span><span>⟳ Refresh</span></div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px">
+        <div style="background:var(--bg2);border-radius:6px;padding:8px;text-align:center"><span style="color:var(--accent);font-size:1.2rem;font-weight:700">3</span><br><span style="font-size:0.7rem">Categories</span></div>
+        <div style="background:var(--bg2);border-radius:6px;padding:8px;text-align:center"><span style="color:var(--accent);font-size:1.2rem;font-weight:700">9</span><br><span style="font-size:0.7rem">Channels</span></div>
+        <div style="background:var(--bg2);border-radius:6px;padding:8px;text-align:center"><span style="color:var(--accent);font-size:1.2rem;font-weight:700">36</span><br><span style="font-size:0.7rem">Stream Links</span></div>
+        <div style="background:var(--bg2);border-radius:6px;padding:8px;text-align:center"><span style="color:var(--accent);font-size:1.2rem;font-weight:700">27</span><br><span style="font-size:0.7rem">Healthy</span></div>
+        <div style="background:var(--bg2);border-radius:6px;padding:8px;text-align:center"><span style="color:var(--accent);font-size:1.2rem;font-weight:700">42</span><br><span style="font-size:0.7rem">Analytics</span></div>
+        <div style="background:var(--bg2);border-radius:6px;padding:8px;text-align:center"><span style="color:var(--accent);font-size:1.2rem;font-weight:700">0</span><br><span style="font-size:0.7rem">Telegram</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:var(--bg2);border-radius:6px;padding:10px">
+          <span style="color:var(--text3);font-size:0.7rem">RECENT CHANNELS</span>
+          <div style="display:grid;grid-template-columns:1fr 80px 60px;gap:4px;margin-top:6px;font-size:0.78rem">
+            <span style="color:var(--text)">Star Sports 1</span><span style="color:var(--accent)">LIVE</span><span>4/4</span>
+            <span style="color:var(--text)">Sky Sports</span><span style="color:var(--accent)">LIVE</span><span>4/4</span>
+            <span style="color:var(--text)">CNN Intl</span><span style="color:var(--orange)">OFF</span><span>4/3</span>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border-radius:6px;padding:10px">
+          <span style="color:var(--text3);font-size:0.7rem">QUICK ACTIONS</span>
+          <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">
+            <span style="background:var(--accent);color:#000;border-radius:4px;padding:4px 8px;font-size:0.75rem">+ Category</span>
+            <span style="background:var(--accent);color:#000;border-radius:4px;padding:4px 8px;font-size:0.75rem">+ Channel</span>
+            <span style="background:var(--bg3);border-radius:4px;padding:4px 8px;font-size:0.75rem">🩺 Health Check</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>📁 Categories Tab</h3>
+  <div class="screenshot">
+    <div class="screen-img">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:var(--text);font-weight:600">All Categories</span><span style="background:var(--accent);color:#000;border-radius:4px;padding:3px 8px;font-size:0.72rem">+ Add Category</span></div>
+      <div style="display:grid;grid-template-columns:40px 1fr 80px 60px 50px 60px 80px;gap:6px;font-size:0.78rem;padding:6px;background:var(--bg4);border-radius:4px">
+        <span>ID</span><span>Name</span><span>Slug</span><span>Icon</span><span>Order</span><span>Ch.</span><span>Actions</span>
+      </div>
+      <div style="display:grid;grid-template-columns:40px 1fr 80px 60px 50px 60px 80px;gap:6px;font-size:0.78rem;padding:6px;border-bottom:1px solid var(--border);margin-top:4px">
+        <span>1</span><span style="color:var(--text)">Cricket</span><span>cricket</span><span>🏏</span><span>1</span><span>3</span><span>📋 ✏️ 🗑️</span>
+      </div>
+      <div style="display:grid;grid-template-columns:40px 1fr 80px 60px 50px 60px 80px;gap:6px;font-size:0.78rem;padding:6px;border-bottom:1px solid var(--border)">
+        <span>2</span><span style="color:var(--text)">Football</span><span>football</span><span>⚽</span><span>2</span><span>3</span><span>📋 ✏️ 🗑️</span>
+      </div>
+      <div style="display:grid;grid-template-columns:40px 1fr 80px 60px 50px 60px 80px;gap:6px;font-size:0.78rem;padding:6px">
+        <span>3</span><span style="color:var(--text)">Live TV</span><span>live-tv</span><span>📺</span><span>3</span><span>3</span><span>📋 ✏️ 🗑️</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>🔗 Stream Links Tab (with health status)</h3>
+  <div class="screenshot">
+    <div class="screen-img">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="color:var(--text);font-weight:600">Star Sports 1 — 4 links</span>
+        <span style="display:flex;gap:4px"><span style="background:var(--accent);color:#000;border-radius:4px;padding:3px 8px;font-size:0.72rem">+ Add Link</span><span style="background:var(--bg3);border-radius:4px;padding:3px 8px;font-size:0.72rem">🩺</span></span>
+      </div>
+      <div style="background:var(--bg4);border-radius:6px;padding:8px;margin-bottom:4px;display:flex;align-items:center;gap:8px;font-size:0.78rem">
+        <span style="flex:1;font-family:monospace;overflow:hidden;text-overflow:ellipsis">https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8</span>
+        <span style="background:rgba(0,200,151,0.15);color:var(--accent);border-radius:4px;padding:2px 6px;font-size:0.7rem">✅ 720p</span>
+        <span style="background:rgba(0,200,151,0.15);color:var(--accent);border-radius:4px;padding:2px 6px;font-size:0.7rem">Active</span>
+        <span style="color:var(--text3)">Mux</span>
+        <span>✏️ 🗑️</span>
+      </div>
+      <div style="background:var(--bg4);border-radius:6px;padding:8px;margin-bottom:4px;display:flex;align-items:center;gap:8px;font-size:0.78rem">
+        <span style="flex:1;font-family:monospace;overflow:hidden;text-overflow:ellipsis">https://cph-p2p-msl.akamaized.net/.../master.m3u8</span>
+        <span style="background:rgba(239,68,68,0.15);color:var(--red);border-radius:4px;padding:2px 6px;font-size:0.7rem">💀 720p</span>
+        <span style="background:rgba(0,200,151,0.15);color:var(--accent);border-radius:4px;padding:2px 6px;font-size:0.7rem">Active</span>
+        <span style="color:var(--text3)">Akamai</span>
+        <span>✏️ 🗑️</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>📥 M3U Import Tab</h3>
+  <div class="screenshot">
+    <div class="screen-img">
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        <span style="background:var(--accent);color:#000;border-radius:4px;padding:4px 12px;font-size:0.78rem;font-weight:600">🌐 From URL</span>
+        <span style="background:var(--bg3);border-radius:4px;padding:4px 12px;font-size:0.78rem">📝 Paste Text</span>
+      </div>
+      <div style="margin-bottom:8px"><span style="color:var(--text3);font-size:0.72rem">M3U Playlist URL</span></div>
+      <div style="background:var(--bg4);border-radius:6px;padding:8px;font-size:0.82rem;font-family:monospace;margin-bottom:8px">https://example.com/playlist.m3u</div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span style="background:var(--accent);color:#000;border-radius:4px;padding:5px 14px;font-size:0.82rem;font-weight:600">📥 Import Playlist</span>
+        <span style="color:var(--text3);font-size:0.78rem">Ready</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>⏰ Schedules Tab (auto-refresh)</h3>
+  <div class="screenshot">
+    <div class="screen-img">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:var(--text);font-weight:600">Auto-Refresh Schedules</span><span style="background:var(--accent);color:#000;border-radius:4px;padding:3px 8px;font-size:0.72rem">+ Add Schedule</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 80px 120px 80px 60px 100px;gap:4px;font-size:0.76rem;padding:6px;background:var(--bg4);border-radius:4px">
+        <span>Name</span><span>URL</span><span>Interval</span><span>Last Run</span><span>Result</span><span>Active</span><span>Actions</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 80px 120px 80px 60px 100px;gap:4px;font-size:0.76rem;padding:6px;margin-top:4px">
+        <span style="color:var(--text)">Daily Refresh</span><span style="font-family:monospace;overflow:hidden;text-overflow:ellipsis">https://...</span><span>24h</span><span>4/1 12:00 AM</span><span style="background:rgba(0,200,151,0.15);color:var(--accent);border-radius:4px;padding:1px 4px;font-size:0.7rem">15 new</span><span style="background:rgba(0,200,151,0.15);color:var(--accent);border-radius:4px;padding:1px 4px;font-size:0.7rem">Active</span><span>▶️ ✏️ 🗑️</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== QUICK START ===== -->
+<section>
+  <h2>⚡ Quick Start (2 minutes)</h2>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-content"><strong>Install Node.js</strong><p>Download from <a href="https://nodejs.org" style="color:var(--accent)">nodejs.org</a> (v18+). Verify with <code>node --version</code>.</p></div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-content"><strong>Start the backend</strong><p>Open PowerShell in the project folder:</p>
+<pre>cd C:\Users\NIRBAN\Desktop\apk\streaming-app\backend
+npm install
+npm start</pre>
+    <p>You'll see:</p>
+<pre>🚀 StreamApp API running on http://localhost:3000
+📊 Admin dashboard: http://localhost:3000/admin
+📡 API base: http://localhost:3000/api/v1
+🔍 Health check: 36 links...
+✅ Health check complete</pre></div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-content"><strong>Open the admin panel</strong><p>Open Chrome and go to <code>http://localhost:3000/admin</code>. You'll see the dark-themed dashboard with 7 tabs.</p></div>
+  </div>
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-content"><strong>Explore the data</strong><p>Click through the tabs to see pre-seeded data (3 categories, 9 channels, 36 stream links). Try the 📥 M3U Import tab or ⏰ Schedules tab.</p></div>
+  </div>
+</section>
+
+<!-- ===== SETUP GUIDE ===== -->
+<section>
+  <h2>📖 Complete Setup Guide</h2>
+
+  <h3>1. Install Prerequisites</h3>
+  <ul>
+    <li><strong>Node.js</strong> v18+ → <a href="https://nodejs.org" style="color:var(--accent)">nodejs.org</a></li>
+    <li><strong>npm</strong> (comes with Node.js)</li>
+    <li><strong>Android Studio</strong> (for the Android app) → <a href="https://developer.android.com/studio" style="color:var(--accent)">developer.android.com/studio</a></li>
+    <li><strong>Telegram Bot Token</strong> (optional) → message <a href="https://t.me/BotFather" style="color:var(--accent)">@BotFather</a> on Telegram</li>
+  </ul>
+
+  <h3>2. Start the Backend</h3>
+  <pre>cd C:\Users\NIRBAN\Desktop\apk\streaming-app\backend
+npm install
+npm start</pre>
+  <p>The server auto-seeds the SQLite database with test data (3 categories, 9 channels, 4 test streams each) and starts the health checker (60s interval).</p>
+
+  <h3>3. Import Channels via M3U</h3>
+  <p><strong>Method A — URL import:</strong> Go to <code>http://localhost:3000/admin</code> → 📥 M3U Import → paste your M3U URL → Import.</p>
+  <p><strong>Method B — Paste raw text:</strong> Same tab, switch to 📝 Paste Text, paste your M3U content directly, click Import.</p>
+  <p><strong>Method C — Auto-schedule:</strong> ⏰ Schedules → + Add Schedule → set URL, interval (e.g., 24h), save. The server auto-refreshes daily.</p>
+  <p><strong>Method D — Test with sample file:</strong> Use the included <code>test-playlist.m3u</code> (15 channels, 7 categories):</p>
+  <pre>curl -X POST http://localhost:3000/api/v1/admin/import-m3u ^
+  -H "Content-Type: application/json" ^
+  -d "{\"url\":\"http://localhost:3000/test-playlist.m3u\"}"</pre>
+
+  <h3>4. Telegram Bot (Optional)</h3>
+  <pre>set TELEGRAM_BOT_TOKEN=your_token_from_botfather
+npm run bot</pre>
+  <p>Users can submit links via <code>/submit &lt;url&gt; &lt;channel_name&gt;</code>. The bot validates HLS and inserts approved links.</p>
+
+  <h3>5. Android App (Optional)</h3>
+  <ol style="margin-left:20px">
+    <li>Open <code>apk/streaming-app/android</code> in Android Studio</li>
+    <li>Wait for Gradle sync (Compose BOM, Hilt, Media3, Retrofit, Room)</li>
+    <li>Run on emulator — API connects to <code>http://10.0.2.2:3000/api/v1/</code></li>
+    <li>For physical device, change <code>API_BASE_URL</code> in <code>app/build.gradle.kts</code> to your PC's LAN IP</li>
+  </ol>
+
+  <h3>6. Docker Deployment (Production)</h3>
+  <pre>cd C:\Users\NIRBAN\Desktop\apk\streaming-app
+set TELEGRAM_BOT_TOKEN=your_token
+docker-compose up --build</pre>
+  <p>Or deploy to Render/Railway/Hetzner for $0-7/month.</p>
+</section>
+
+<!-- ===== API REFERENCE ===== -->
+<section>
+  <h2>📡 API Reference</h2>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET</code></td><td>/api/v1/categories</td><td>All categories with channel counts</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/channels/:id</td><td>Channels in category</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/stream/:id</td><td>Stream links for channel (healthy first)</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/live</td><td>Live events + live channels</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/search?q=</td><td>Search channels by name</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/config</td><td>App configuration from DB</td></tr>
+      <tr><td><code>POST</code></td><td>/api/v1/analytics</td><td>Track analytics event</td></tr>
+      <tr><td><code>POST</code></td><td>/api/v1/crash-report</td><td>Log crash report</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/admin/stats</td><td>Dashboard stats</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/admin/channels</td><td>All channels with health counts</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/admin/analytics</td><td>Event analytics grouped</td></tr>
+      <tr><td colspan="3" style="color:var(--text3);text-align:center">— CRUD Endpoints —</td></tr>
+      <tr><td><code>POST/PUT/DELETE</code></td><td>/api/v1/admin/categories</td><td>Categories CRUD</td></tr>
+      <tr><td><code>POST/PUT/DELETE</code></td><td>/api/v1/admin/channels</td><td>Channels CRUD</td></tr>
+      <tr><td><code>GET/POST/PUT/DELETE</code></td><td>/api/v1/admin/links</td><td>Stream links CRUD</td></tr>
+      <tr><td><code>GET/PUT/DELETE</code></td><td>/api/v1/admin/config</td><td>App config management</td></tr>
+      <tr><td colspan="3" style="color:var(--text3);text-align:center">— M3U & Scheduling —</td></tr>
+      <tr><td><code>POST</code></td><td>/api/v1/admin/import-m3u</td><td>Import M3U from URL</td></tr>
+      <tr><td><code>POST</code></td><td>/api/v1/admin/import-m3u-text</td><td>Import M3U from raw text</td></tr>
+      <tr><td><code>GET/POST/PUT/DELETE</code></td><td>/api/v1/admin/schedules</td><td>Auto-refresh schedule CRUD</td></tr>
+      <tr><td><code>POST</code></td><td>/api/v1/admin/schedules/:id/run</td><td>Manually run a schedule</td></tr>
+      <tr><td colspan="3" style="color:var(--text3);text-align:center">— Utilities —</td></tr>
+      <tr><td><code>POST</code></td><td>/api/v1/admin/check-health</td><td>Validate all HLS streams</td></tr>
+      <tr><td><code>GET</code></td><td>/api/v1/admin/telegram-users</td><td>List Telegram users</td></tr>
+      <tr><td><code>POST/DELETE</code></td><td>/api/v1/admin/live-events</td><td>Manage live events</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== FILE TREE ===== -->
+<section>
+  <h2>📁 Project File Tree</h2>
+  <div class="file-tree">
+    <span class="dir">streaming-app/</span><br>
+    <span class="dir">├── backend/</span><br>
+    <span class="file">│   ├── <span class="highlight">index.js</span>         ← Main server (40+ endpoints)</span><br>
+    <span class="file">│   ├── <span class="highlight">seed.js</span>          ← DB schema + seed data</span><br>
+    <span class="file">│   ├── <span class="highlight">telegram-bot.js</span>   ← Telegram bot (polling)</span><br>
+    <span class="file">│   ├── <span class="highlight">stream-health.js</span>  ← Standalone health checker</span><br>
+    <span class="file">│   ├── <span class="highlight">test-playlist.m3u</span> ← Sample M3U (15 channels)</span><br>
+    <span class="file">│   ├── package.json</span><br>
+    <span class="file">│   ├── .env.example</span><br>
+    <span class="file">│   ├── Dockerfile</span><br>
+    <span class="file">│   └── sportzfy.db       ← SQLite database (auto-created)</span><br>
+    <span class="dir">├── admin/</span><br>
+    <span class="file">│   └── <span class="highlight">index.html</span>        ← Full CRUD admin panel</span><br>
+    <span class="dir">├── android/</span><br>
+    <span class="file">│   ├── build.gradle.kts</span><br>
+    <span class="file">│   ├── settings.gradle.kts</span><br>
+    <span class="file">│   └── app/</span><br>
+    <span class="file">│       └── src/main/java/com/streamapp/</span><br>
+    <span class="file">│           ├── <span class="highlight">MainActivity.kt</span></span><br>
+    <span class="file">│           ├── data/api/      ← Retrofit + DTOs</span><br>
+    <span class="file">│           ├── data/local/    ← Room database</span><br>
+    <span class="file">│           ├── data/repository/</span><br>
+    <span class="file">│           ├── di/           ← Hilt modules</span><br>
+    <span class="file">│           ├── ui/navigation/ ← NavGraph</span><br>
+    <span class="file">│           ├── ui/theme/     ← Dark glass-morphism</span><br>
+    <span class="file">│           ├── ui/viewmodel/ ← 4 ViewModels</span><br>
+    <span class="file">│           └── ui/screens/   ← 5 screens (Home, Channels, Player, Live, Search)</span><br>
+    <span class="file">├── docker-compose.yml</span><br>
+    <span class="file">└── README.md</span>
+  </div>
+</section>
+
+<!-- ===== TECH STACK ===== -->
+<section>
+  <h2>🛠️ Tech Stack</h2>
+  <table>
+    <thead><tr><th>Layer</th><th>Technology</th><th>Version</th></tr></thead>
+    <tbody>
+      <tr><td>Backend</td><td>Node.js + Express</td><td>v20+ / 4.21</td></tr>
+      <tr><td>Database</td><td>SQLite (node:sqlite)</td><td>Built-in</td></tr>
+      <tr><td>HTTP Client</td><td>Axios</td><td>1.7</td></tr>
+      <tr><td>Admin UI</td><td>Vanilla HTML/CSS/JS</td><td>—</td></tr>
+      <tr><td>Telegram Bot</td><td>node-telegram-bot-api</td><td>0.66</td></tr>
+      <tr><td>Android UI</td><td>Jetpack Compose + Material3</td><td>BOM 2024.12</td></tr>
+      <tr><td>Android DI</td><td>Hilt</td><td>2.52</td></tr>
+      <tr><td>Android Player</td><td>Media3 ExoPlayer</td><td>1.5.1</td></tr>
+      <tr><td>Android Network</td><td>Retrofit + OkHttp + Gson</td><td>2.11 / 4.12</td></tr>
+      <tr><td>Android Cache</td><td>Room</td><td>2.6.1</td></tr>
+      <tr><td>Android Images</td><td>Coil</td><td>2.7</td></tr>
+      <tr><td>CI/CD</td><td>Docker + docker-compose</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== COST ===== -->
+<section>
+  <h2>💰 Cost Breakdown</h2>
+  <table>
+    <thead><tr><th>Stage</th><th>Setup</th><th>Monthly Cost</th></tr></thead>
+    <tbody>
+      <tr><td>🆓 Testing</td><td>Localhost + SQLite</td><td><strong>$0</strong></td></tr>
+      <tr><td>👥 Friends & Family</td><td>Supabase Free + Render Free</td><td><strong>$0</strong></td></tr>
+      <tr><td>🚀 Launch</td><td>Supabase Pro + Render $7</td><td><strong>$7/mo</strong></td></tr>
+      <tr><td>📈 Scale</td><td>Supabase Pro + Hetzner VPS</td><td><strong>$29/mo</strong></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<section style="text-align:center;padding:20px;border-top:var(--border);margin-top:40px">
+  <p style="color:var(--text3);font-size:0.85rem">
+    Built from Sportzfy v22 reverse engineering analysis • <code>apk/streaming-app/</code> • All self-hosted
+  </p>
+</section>
+
+</div>
+
+</body>
+</html>

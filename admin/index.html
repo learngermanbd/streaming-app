@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamApp Admin</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--bg2:#12121a;--bg3:#1a1a28;--bg4:#20203a;--text:#e8e8f0;--text2:#9898b0;--text3:#6a6a80;--accent:#00c897;--accent2:#7c5cfc;--red:#ef4444;--orange:#f59e0b;--border:1px solid #2a2a3a}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:14px}
+header{background:var(--bg2);border-bottom:var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+header h1{font-size:1.3rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-actions{display:flex;gap:8px;align-items:center}
+.container{max-width:1400px;margin:0 auto;padding:16px 24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg2);border:var(--border);border-radius:10px;padding:14px;text-align:center}
+.stat-card .value{font-size:1.6rem;font-weight:700;color:var(--accent)}
+.stat-card .label{font-size:0.78rem;color:var(--text2);margin-top:2px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:8px 18px;background:var(--bg2);border:var(--border);border-radius:8px 8px 0 0;cursor:pointer;color:var(--text2);font-size:0.85rem;font-weight:500;transition:all 0.15s}
+.tab:hover{background:var(--bg3);color:var(--text)}
+.tab.active{background:var(--bg3);color:var(--accent);border-bottom:2px solid var(--accent)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Cards */
+.card{background:var(--bg2);border:var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:var(--border)}
+.card-header h3{font-size:1rem;font-weight:600}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:0.84rem}
+th{background:var(--bg3);text-align:left;padding:8px 10px;font-weight:600;border-bottom:2px solid #22223a;color:var(--text);font-size:0.8rem}
+td{padding:8px 10px;border-bottom:var(--border);color:var(--text2)}
+tr:hover td{background:var(--bg4)}
+td.actions{white-space:nowrap;text-align:right}
+
+/* Buttons */
+.btn{padding:6px 14px;border:none;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:500;display:inline-flex;align-items:center;gap:4px;transition:all 0.12s}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{opacity:0.9}
+.btn-secondary{background:var(--bg3);color:var(--text);border:var(--border)}
+.btn-secondary:hover{background:var(--bg4)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{opacity:0.9}
+.btn-sm{padding:4px 10px;font-size:0.78rem}
+.btn-icon{background:none;border:none;cursor:pointer;padding:4px;color:var(--text3);font-size:1rem}
+.btn-icon:hover{color:var(--text)}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.form-group{display:flex;flex-direction:column;gap:3px}
+.form-group label{font-size:0.78rem;color:var(--text2);font-weight:500}
+.form-group input,.form-group select,.form-group textarea{background:var(--bg3);border:var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:0.85rem;outline:none;transition:border 0.12s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+.form-group select{appearance:auto}
+.form-row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+
+/* Badge */
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:0.72rem;font-weight:600}
+.badge.green{background:rgba(0,200,151,0.15);color:var(--accent)}
+.badge.red{background:rgba(239,68,68,0.15);color:var(--red)}
+.badge.orange{background:rgba(245,158,11,0.15);color:var(--orange)}
+.badge.gray{background:rgba(106,106,128,0.15);color:var(--text3)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:200;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--bg2);border:var(--border);border-radius:12px;width:90%;max-width:520px;max-height:85vh;overflow-y:auto;padding:20px}
+.modal h3{font-size:1.1rem;margin-bottom:14px}
+.modal-actions{display:flex;gap:8px;justify-content:end;margin-top:14px;padding-top:12px;border-top:var(--border)}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 18px;border-radius:8px;color:#fff;font-size:0.85rem;z-index:300;opacity:0;transform:translateY(10px);transition:all 0.25s;max-width:360px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:var(--accent);color:#000}
+.toast.error{background:var(--red)}
+.toast.info{background:var(--accent2)}
+
+/* Link list */
+.link-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg3);border-radius:6px;margin-bottom:6px}
+.link-item .link-url{flex:1;color:var(--text2);font-size:0.82rem;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link-item .link-meta{display:flex;gap:6px;align-items:center}
+
+/* Search/filter */
+.filter-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filter-bar input,.filter-bar select{padding:6px 10px;background:var(--bg3);border:var(--border);border-radius:6px;color:var(--text);font-size:0.84rem;outline:none}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--accent)}
+.filter-bar input{flex:1;min-width:180px}
+
+/* Config */
+.config-item{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:6px;margin-bottom:6px}
+.config-item .config-key{font-weight:600;color:var(--accent);min-width:140px;font-size:0.84rem}
+.config-item .config-value{flex:1;color:var(--text2);font-size:0.84rem;font-family:monospace;word-break:break-all}
+
+@media(max-width:600px){
+  .form-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .tabs{overflow-x:auto;flex-wrap:nowrap}
+  .tab{white-space:nowrap}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>StreamApp Admin</h1>
+  <div class="header-actions">
+    <span id="liveCount" style="font-size:0.82rem;color:var(--text3)"></span>
+    <button class="btn btn-primary btn-sm" onclick="loadAll()">⟳ Refresh</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard</div>
+    <div class="tab" data-tab="categories" onclick="switchTab('categories')">📁 Categories</div>
+    <div class="tab" data-tab="channels" onclick="switchTab('channels')">📺 Channels</div>
+    <div class="tab" data-tab="links" onclick="switchTab('links')">🔗 Stream Links</div>
+    <div class="tab" data-tab="events" onclick="switchTab('events')">🔴 Live Events</div>
+    <div class="tab" data-tab="config" onclick="switchTab('config')">⚙️ Config</div>
+    <div class="tab" data-tab="m3u" onclick="switchTab('m3u')">📥 M3U Import</div>
+    <div class="tab" data-tab="schedules" onclick="switchTab('schedules')">⏰ Schedules</div>
+    <div class="tab" data-tab="crashlogs" onclick="switchTab('crashlogs')">🔴 Crash Logs</div>
+    <div class="tab" data-tab="telegram" onclick="switchTab('telegram')">🤖 Telegram</div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="tab-content active" id="tab-dashboard">
+    <div class="card">
+      <div class="card-header"><h3>Recent Channels</h3><button class="btn btn-secondary btn-sm" onclick="loadAll()">Refresh</button></div>
+      <table><thead><tr><th>Channel</th><th>Category</th><th>Live</th><th>Links</th><th>Healthy</th></tr></thead><tbody id="dashboardChannels"></tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Analytics</h3></div>
+      <table><thead><tr><th>Event</th><th>Count</th></tr></thead><tbody id="dashboardAnalytics"></tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Quick Actions</h3></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="switchTab('categories');showModal('addCategory')">+ Add Category</button>
+        <button class="btn btn-primary" onclick="switchTab('channels');showModal('addChannel')">+ Add Channel</button>
+        <button class="btn btn-secondary" onclick="runHealthCheck()">🩺 Check All Streams</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORIES -->
+  <div class="tab-content" id="tab-categories">
+    <div class="card">
+      <div class="card-header"><h3>All Categories</h3><button class="btn btn-primary btn-sm" onclick="showModal('addCategory')">+ Add Category</button></div>
+      <table><thead><tr><th>ID</th><th>Name</th><th>Slug</th><th>Icon</th><th>Order</th><th>Channels</th><th class="actions">Actions</th></tr></thead><tbody id="categoriesTable"></tbody></table>
+    </div>
+    <div id="categoriesLinksCard" style="display:none" class="card">
+      <div class="card-header"><h3 id="categoryLinksTitle">Channels in category</h3><button class="btn btn-secondary btn-sm" onclick="document.getElementById('categoriesLinksCard').style.display='none'">✕ Close</button></div>
+      <table><thead><tr><th>Channel</th><th>Live</th><th>Featured</th><th class="actions">Actions</th></tr></thead><tbody id="categoryLinksTable"></tbody></table>
+    </div>
+  </div>
+
+  <!-- CHANNELS -->
+  <div class="tab-content" id="tab-channels">
+    <div class="card">
+      <div class="card-header"><h3>All Channels</h3><button class="btn btn-primary btn-sm" onclick="showModal('addChannel')">+ Add Channel</button></div>
+      <div class="filter-bar">
+        <input id="channelSearch" placeholder="Search channels..." oninput="filterChannels()">
+        <select id="channelCategoryFilter" onchange="filterChannels()"><option value="">All categories</option></select>
+      </div>
+      <table><thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Live</th><th>Featured</th><th>Links</th><th>Healthy</th><th class="actions">Actions</th></tr></thead><tbody id="channelsTable"></tbody></table>
+    </div>
+  </div>
+
+  <!-- STREAM LINKS -->
+  <div class="tab-content" id="tab-links">
+    <div class="card">
+      <div class="card-header"><h3>Manage Stream Links</h3>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="linksChannelFilter" onchange="loadLinks()" style="background:var(--bg3);border:var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-size:0.84rem">
+            <option value="">Select channel...</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="showModal('addLink')">+ Add Link</button>
+          <button class="btn btn-secondary btn-sm" onclick="runHealthCheck()">🩺 Health Check</button>
+        </div>
+      </div>
+      <div id="linksContainer"><p style="color:var(--text3);text-align:center;padding:20px">Select a channel above to manage its stream links</p></div>
+    </div>
+  </div>
+
+  <!-- LIVE EVENTS -->
+  <div class="tab-content" id="tab-events">
+    <div class="card">
+      <div class="card-header"><h3>Live Events</h3><button class="btn btn-primary btn-sm" onclick="showModal('addEvent')">+ Add Event</button></div>
+      <table><thead><tr><th>Title</th><th>Channel</th><th>Starts At</th><th>Live</th><th class="actions">Actions</th></tr></thead><tbody id="eventsTable"></tbody></table>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <div class="tab-content" id="tab-config">
+    <div class="card">
+      <div class="card-header"><h3>App Configuration</h3><button class="btn btn-primary btn-sm" onclick="showModal('addConfig')">+ Add Key</button></div>
+      <div id="configContainer"></div>
+    </div>
+  </div>
+
+  <!-- M3U IMPORT -->
+  <div class="tab-content" id="tab-m3u">
+    <div class="card">
+      <div class="card-header"><h3>Import M3U Playlist</h3>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" id="m3uToggleUrl" style="background:var(--accent);color:#000;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;font-weight:600" onclick="showM3uMode('url')">🌐 From URL</button>
+          <button class="btn btn-sm" id="m3uToggleText" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);padding:4px 12px;border-radius:6px;cursor:pointer" onclick="showM3uMode('text')">📝 Paste Text</button>
+        </div>
+      </div>
+
+      <div id="m3uUrlMode">
+        <p style="color:var(--text2);font-size:0.85rem;margin-bottom:14px">
+          Paste an M3U URL from an IPTV provider. The app will download the playlist and auto-import everything.
+        </p>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>M3U Playlist URL</label>
+            <input id="m3uUrl" placeholder="https://example.com/playlist.m3u" style="width:100%">
+          </div>
+          <div class="form-group">
+            <label>Target Category (optional)</label>
+            <select id="m3uCategory"><option value="">Auto-create from group-title</option></select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-primary" id="m3uImportBtn" onclick="importM3U('url')">📥 Import from URL</button>
+          <span id="m3uStatus" style="color:var(--text3);font-size:0.85rem"></span>
+        </div>
+      </div>
+
+      <div id="m3uTextMode" style="display:none">
+        <p style="color:var(--text2);font-size:0.85rem;margin-bottom:14px">
+          Paste your M3U playlist text directly. The app will parse channels and categories and import everything.
+        </p>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>M3U Playlist Content</label>
+            <textarea id="m3uText" rows="10" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Cricket&quot;,Star Sports 1&#10;https://example.com/stream.m3u8&#10;..." style="width:100%;resize:vertical;font-family:monospace;font-size:0.82rem;background:var(--bg3);border:var(--border);border-radius:6px;padding:10px;color:var(--text);outline:none"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Target Category (optional)</label>
+            <select id="m3uTextCategory"><option value="">Auto-create from group-title</option></select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <button class="btn btn-primary" id="m3uTextImportBtn" onclick="importM3U('text')">📥 Import from Text</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('m3uText').value=document.getElementById('m3uSampleText').textContent">Load Sample</button>
+          <span id="m3uTextStatus" style="color:var(--text3);font-size:0.85rem"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="m3uResults" style="display:none">
+      <div class="card">
+        <div class="card-header"><h3>Import Results</h3><button class="btn btn-secondary btn-sm" onclick="document.getElementById('m3uResults').style.display='none'">✕ Dismiss</button></div>
+        <div class="stats" id="m3uStats" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Sample Channels Imported</h3></div>
+        <table><thead><tr><th>Channel</th><th>Group</th><th>URL</th></tr></thead><tbody id="m3uSamples"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden sample text for the paste button -->
+  <pre id="m3uSampleText" style="display:none">#EXTM3U
+#EXTINF:-1 tvg-logo="" group-title="Cricket",Star Sports 1 HD
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 tvg-logo="" group-title="Cricket",Star Sports 2 HD
+https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8
+#EXTINF:-1 tvg-logo="" group-title="Football",Sky Sports Football
+https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8
+#EXTINF:-1 tvg-logo="" group-title="News",CNN International
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 tvg-logo="" group-title="Entertainment",Discovery Channel
+https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8</pre>
+
+  <!-- SCHEDULES -->
+  <div class="tab-content" id="tab-schedules">
+    <div class="card">
+      <div class="card-header"><h3>Auto-Refresh Schedules</h3><button class="btn btn-primary btn-sm" onclick="showModal('addSchedule')">+ Add Schedule</button></div>
+      <p style="color:var(--text2);font-size:0.85rem;margin-bottom:12px">
+        Set up M3U playlists to auto-import at regular intervals. The server checks every 60 seconds and runs any due schedules.
+      </p>
+      <table><thead><tr><th>Name</th><th>URL</th><th>Interval</th><th>Last Run</th><th>Result</th><th>Active</th><th class="actions">Actions</th></tr></thead><tbody id="schedulesTable"></tbody></table>
+    </div>
+  </div>
+
+  <!-- CRASH LOGS -->
+  <div class="tab-content" id="tab-crashlogs">
+    <div class="card">
+      <div class="card-header"><h3>Crash &amp; Error Logs</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="crashCount" style="color:var(--text3);font-size:0.85rem"></span>
+          <button class="btn btn-secondary btn-sm" onclick="loadCrashLogs()">⟳ Refresh</button>
+        </div>
+      </div>
+      <table><thead><tr><th>Time</th><th>Type</th><th>Device</th><th>Message</th><th style="width:60px">Actions</th></tr></thead><tbody id="crashLogsTable"></tbody></table>
+    </div>
+    <div class="card" id="crashDetailCard" style="display:none">
+      <div class="card-header"><h3>Crash Details</h3><button class="btn btn-secondary btn-sm" onclick="document.getElementById('crashDetailCard').style.display='none'">✕ Close</button></div>
+      <pre id="crashDetailContent" style="background:var(--bg3);border-radius:8px;padding:14px;font-size:0.82rem;color:var(--text2);overflow-x:auto;max-height:400px;overflow-y:auto;white-space:pre-wrap;word-break:break-all"></pre>
+    </div>
+  </div>
+
+  <!-- TELEGRAM -->
+  <div class="tab-content" id="tab-telegram">
+    <div class="card">
+      <div class="card-header"><h3>Telegram Users</h3></div>
+      <table><thead><tr><th>Chat ID</th><th>Username</th><th>Submitted</th><th>Accepted</th><th>Created</th></tr></thead><tbody id="telegramTable"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalSaveBtn" onclick="modalSave()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = window.location.origin + '/api/v1';
+let currentModal = null;
+let editId = null;
+let modalData = {};
+let categoriesCache = [];
+
+function toast(msg, type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type;setTimeout(()=>t.classList.add('show'),10);setTimeout(()=>t.classList.remove('show'),3000)}
+
+function switchTab(name){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));document.querySelectorAll('.tab-content').forEach(t=>t.classList.toggle('active',t.id==='tab-'+name));if(name==='channels')loadChannels();if(name==='links')loadLinksFilter();if(name==='events')loadEvents();if(name==='config')loadConfig();if(name==='telegram')loadTelegram();if(name==='categories')loadCategories();if(name==='m3u'){loadM3UCategories('m3uCategory');loadM3UCategories('m3uTextCategory')}if(name==='schedules')loadSchedules();if(name==='crashlogs')loadCrashLogs()}
+
+// ===== LOAD ALL =====
+async function loadAll(){
+  try{const[s,c]=await Promise.all([fetch(API+'/admin/stats').then(r=>r.json()),fetch(API+'/admin/channels').then(r=>r.json())]);
+  document.getElementById('stats').innerHTML=[
+    {l:'Categories',v:s.categories},{l:'Channels',v:s.channels},{l:'Stream Links',v:s.stream_links},
+    {l:'Healthy Links',v:s.healthy_links},{l:'Analytics',v:s.analytics_events},{l:'Telegram',v:s.telegram_users}
+  ].map(x=>'<div class="stat-card"><div class="value">'+x.v+'</div><div class="label">'+x.l+'</div></div>').join('');
+  document.getElementById('liveCount').textContent=s.healthy_links+'/'+s.stream_links+' healthy';
+  // Dashboard table
+  document.getElementById('dashboardChannels').innerHTML=c.slice(0,20).map(ch=>
+    '<tr><td>'+ch.name+'</td><td>'+ch.category_name+'</td><td>'+(ch.is_live?'<span class="badge green">LIVE</span>':'<span class="badge orange">OFF</span>')+'</td><td>'+ch.total_links+'</td><td>'+ch.healthy_links+'/'+ch.total_links+'</td></tr>'
+  ).join('');
+  // Analytics
+  const a=await fetch(API+'/admin/analytics').then(r=>r.json());
+  document.getElementById('dashboardAnalytics').innerHTML=a.length?a.map(e=>'<tr><td>'+e.event_name+'</td><td>'+e.count+'</td></tr>').join(''):'<tr><td colspan="2">No events</td></tr>'
+  }catch(e){toast('Failed to load data: '+e.message,'error')}
+}
+
+// ===== CATEGORIES =====
+async function loadCategories(){
+  try{
+    const cats=await fetch(API+'/categories').then(r=>r.json());
+    categoriesCache=cats;
+    document.getElementById('categoriesTable').innerHTML=cats.map(c=>
+      '<tr><td>'+c.id+'</td><td><strong style="color:var(--text)">'+c.name+'</strong></td><td><code>'+c.slug+'</code></td><td>'+c.icon_url+'</td><td>'+c.sort_order+'</td><td>'+c.channel_count+'</td><td class="actions">'+
+        '<button class="btn btn-sm btn-secondary" onclick="viewCategoryLinks('+c.id+',\''+c.name+'\')">📋 Links</button> '+
+        '<button class="btn btn-sm btn-secondary" onclick="editCategory('+c.id+')">✏️</button> '+
+        '<button class="btn btn-sm btn-danger" onclick="deleteCategory('+c.id+',\''+c.name+'\')">🗑️</button></td></tr>'
+    ).join('');
+  }catch(e){toast('Failed to load categories','error')}
+}
+
+function viewCategoryLinks(catId,catName){
+  document.getElementById('categoryLinksTitle').textContent='Channels in '+catName;
+  fetch(API+'/channels/'+catId).then(r=>r.json()).then(chs=>{
+    document.getElementById('categoryLinksTable').innerHTML=chs.map(ch=>
+      '<tr><td>'+ch.name+'</td><td>'+(ch.is_live?'<span class="badge green">LIVE</span>':'<span class="badge orange">OFF</span>')+'</td><td>'+(ch.featured?'⭐':'')+'</td><td class="actions"><button class="btn btn-sm btn-secondary" onclick="switchTab(\'links\');setTimeout(()=>document.getElementById(\'linksChannelFilter\').value='+ch.id+',100);loadLinks()">🔗 Links</button></td></tr>'
+    ).join('');
+    document.getElementById('categoriesLinksCard').style.display='block';
+  }).catch(()=>{})
+}
+
+function showModalAddCategory(){showModal('addCategory')}
+
+// ===== CHANNELS =====
+async function loadChannels(){
+  try{
+    const[chs,cats]=await Promise.all([
+      fetch(API+'/admin/channels').then(r=>r.json()),
+      fetch(API+'/categories').then(r=>r.json())
+    ]);
+    const filter=document.getElementById('channelCategoryFilter');
+    if(filter.options.length<=1){cats.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;filter.appendChild(o)})}
+    window._allChannels=chs;
+    filterChannels();
+  }catch(e){toast('Failed to load channels','error')}
+}
+
+function filterChannels(){
+  const q=document.getElementById('channelSearch').value.toLowerCase();
+  const cat=document.getElementById('channelCategoryFilter').value;
+  const chs=window._allChannels||[];
+  const filtered=chs.filter(ch=>(!q||ch.name.toLowerCase().includes(q))&&(!cat||ch.category_id==cat));
+  document.getElementById('channelsTable').innerHTML=filtered.map(ch=>
+    '<tr><td>'+ch.id+'</td><td><strong style="color:var(--text)">'+ch.name+'</strong></td><td>'+ch.category_name+'</td><td>'+(ch.is_live?'<span class="badge green">LIVE</span>':'<span class="badge orange">OFF</span>')+'</td><td>'+(ch.featured?'⭐':'')+'</td><td>'+ch.total_links+'</td><td>'+ch.healthy_links+'/'+ch.total_links+'</td><td class="actions">'+
+      '<button class="btn btn-sm btn-secondary" onclick="editChannel('+ch.id+')">✏️</button> '+
+      '<button class="btn btn-sm btn-danger" onclick="deleteChannel('+ch.id+',\''+ch.name+'\')">🗑️</button></td></tr>'
+  ).join('');
+}
+
+// ===== STREAM LINKS =====
+async function loadLinksFilter(){
+  try{
+    const chs=await fetch(API+'/admin/channels').then(r=>r.json());
+    const sel=document.getElementById('linksChannelFilter');
+    sel.innerHTML='<option value="">Select channel...</option>'+chs.map(ch=>'<option value="'+ch.id+'">'+ch.name+' ('+ch.category_name+')</option>').join('');
+    if(sel.value)loadLinks();
+  }catch(e){}
+}
+
+async function loadLinks(){
+  const chId=document.getElementById('linksChannelFilter').value;
+  if(!chId){document.getElementById('linksContainer').innerHTML='<p style="color:var(--text3);text-align:center;padding:20px">Select a channel above to manage its stream links</p>';return}
+  try{
+    const[links,channel]=await Promise.all([
+      fetch(API+'/admin/links/'+chId).then(r=>r.json()),
+      fetch(API+'/stream/'+chId).then(r=>r.json()).catch(()=>({channel:{name:'Channel #'+chId}}))
+    ]);
+    document.getElementById('linksContainer').innerHTML=
+      '<div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">'+
+        '<strong style="color:var(--text)">'+channel.channel.name+' — '+links.length+' links</strong>'+
+        '<button class="btn btn-sm btn-primary" onclick="showModal(\'addLink\')">+ Add Link</button></div>'+
+      links.map(l=>'<div class="link-item"><div class="link-url" title="'+l.url+'">'+l.url+'</div><div class="link-meta">'+
+        '<span class="badge '+(l.is_healthy?'green':'red')+'">'+(l.is_healthy?'✅':'💀')+' '+l.quality+'</span>'+
+        '<span class="badge '+(l.is_active?'green':'gray')+'">'+(l.is_active?'Active':'Disabled')+'</span>'+
+        '<span style="color:var(--text3);font-size:0.78rem">'+l.label+'</span>'+
+        '<button class="btn-icon" onclick="editLink('+l.id+')" title="Edit">✏️</button>'+
+        '<button class="btn-icon" onclick="deleteLink('+l.id+')" title="Delete">🗑️</button>'+
+      '</div></div>').join('');
+  }catch(e){document.getElementById('linksContainer').innerHTML='<p style="color:var(--red)">Error loading links</p>'}
+}
+
+// ===== LIVE EVENTS =====
+async function loadEvents(){
+  try{
+    const live=await fetch(API+'/live').then(r=>r.json());
+    document.getElementById('eventsTable').innerHTML=live.events.length?
+      live.events.map(e=>'<tr><td><strong style="color:var(--text)">'+e.title+'</strong></td><td>'+(e.channel_name||'—')+'</td><td>'+(e.starts_at||'—')+'</td><td>'+(e.is_live?'<span class="badge green">LIVE</span>':'<span class="badge gray">OFF</span>')+'</td><td class="actions"><button class="btn btn-sm btn-secondary" onclick="editEvent('+e.id+')">✏️</button> <button class="btn btn-sm btn-danger" onclick="deleteEvent('+e.id+')">🗑️</button></td></tr>').join(''):
+      '<tr><td colspan="5" style="text-align:center;color:var(--text3)">No live events</td></tr>';
+  }catch(e){}
+}
+
+// ===== CONFIG =====
+async function loadConfig(){
+  try{
+    const config=await fetch(API+'/admin/config').then(r=>r.json());
+    document.getElementById('configContainer').innerHTML=config.map(c=>
+      '<div class="config-item"><span class="config-key">'+c.key+'</span><span class="config-value">'+c.value+'</span>'+
+      '<button class="btn-icon" onclick="editConfig(\''+c.key+'\',\''+c.value.replace(/'/g,"\\'")+'\')" title="Edit">✏️</button>'+
+      '<button class="btn-icon" onclick="deleteConfig(\''+c.key+'\')" title="Delete">🗑️</button></div>'
+    ).join('');
+  }catch(e){}
+}
+
+// ===== TELEGRAM =====
+async function loadTelegram(){
+  try{
+    const users=await fetch(API+'/admin/telegram-users').then(r=>r.json());
+    document.getElementById('telegramTable').innerHTML=users.length?
+      users.map(u=>'<tr><td><code>'+u.chat_id+'</code></td><td>'+(u.username||'—')+'</td><td>'+u.links_submitted+'</td><td>'+u.links_accepted+'</td><td>'+(u.created_at||'—')+'</td></tr>').join(''):
+      '<tr><td colspan="5" style="text-align:center;color:var(--text3)">No users yet</td></tr>';
+  }catch(e){}
+}
+
+// ===== MODALS =====
+function showModal(type,data){
+  currentModal=type;
+  editId=data?.id||null;
+  modalData=type;
+  const mBody=document.getElementById('modalBody');
+  const mTitle=document.getElementById('modalTitle');
+  document.getElementById('modalOverlay').classList.add('show');
+
+  switch(type){
+    case 'addCategory':{
+      mTitle.textContent='Add Category';
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Name</label><input id="f_cat_name" placeholder="Cricket"></div>'+
+        '<div class="form-group"><label>Slug</label><input id="f_cat_slug" placeholder="cricket"></div>'+
+        '<div class="form-group"><label>Icon URL (emoji)</label><input id="f_cat_icon" placeholder="🏏"></div>'+
+        '<div class="form-group"><label>Sort Order</label><input id="f_cat_order" type="number" value="0"></div></div>';break
+    }
+    case 'editCategory':{
+      mTitle.textContent='Edit Category';
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Name</label><input id="f_cat_name" value="'+(data.name||'')+'"></div>'+
+        '<div class="form-group"><label>Slug</label><input id="f_cat_slug" value="'+(data.slug||'')+'"></div>'+
+        '<div class="form-group"><label>Icon URL</label><input id="f_cat_icon" value="'+(data.icon_url||'')+'"></div>'+
+        '<div class="form-group"><label>Sort Order</label><input id="f_cat_order" type="number" value="'+(data.sort_order||0)+'"></div></div>';break
+    }
+    case 'addChannel':{
+      mTitle.textContent='Add Channel';
+      const cats=categoriesCache.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Channel Name</label><input id="f_ch_name" placeholder="Star Sports 1"></div>'+
+        '<div class="form-group"><label>Category</label><select id="f_ch_cat">'+cats+'</select></div>'+
+        '<div class="form-group"><label>Logo URL</label><input id="f_ch_logo" placeholder="(optional)"></div>'+
+        '<div class="form-group" style="flex-direction:row;gap:16px"><label><input id="f_ch_live" type="checkbox"> Live</label><label><input id="f_ch_featured" type="checkbox"> Featured</label></div></div>';break
+    }
+    case 'editChannel':{
+      mTitle.textContent='Edit Channel';
+      const cats2=categoriesCache.map(c=>'<option value="'+c.id+'"'+(c.id===data.category_id?' selected':'')+'>'+c.name+'</option>').join('');
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Channel Name</label><input id="f_ch_name" value="'+(data.name||'')+'"></div>'+
+        '<div class="form-group"><label>Category</label><select id="f_ch_cat">'+cats2+'</select></div>'+
+        '<div class="form-group"><label>Logo URL</label><input id="f_ch_logo" value="'+(data.logo||'')+'"></div>'+
+        '<div class="form-group" style="flex-direction:row;gap:16px"><label><input id="f_ch_live" type="checkbox"'+(data.is_live?' checked':'')+'> Live</label><label><input id="f_ch_featured" type="checkbox"'+(data.featured?' checked':'')+'> Featured</label></div></div>';break
+    }
+    case 'addLink':{
+      const chId=document.getElementById('linksChannelFilter')?.value||'';
+      const chs=categoriesCache.length?null:null;
+      // Get all channels for dropdown
+      mTitle.textContent='Add Stream Link';
+      fetch(API+'/admin/channels').then(r=>r.json()).then(chs=>{
+        const opts=chs.map(ch=>'<option value="'+ch.id+'"'+(ch.id==chId?' selected':'')+'>'+ch.name+'</option>').join('');    }).catch(()=>{});
+      // Use cached channels if fetch completes
+      if(window._allChannels && !document.querySelector('#f_link_channel option')){
+        const opts=(window._allChannels||[]).map(ch=>'<option value="'+ch.id+'"'+(ch.id==chId?' selected':'')+'>'+ch.name+'</option>').join('');
+        const sel=document.querySelector('#f_link_channel');if(sel)sel.innerHTML=opts;
+      }
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Channel</label><select id="f_link_channel"></select></div>'+
+        '<div class="form-group"><label>URL</label><input id="f_link_url" placeholder="https://example.com/stream.m3u8"></div>'+
+        '<div class="form-group"><label>Label</label><input id="f_link_label" value="Server"></div>'+
+        '<div class="form-group"><label>Quality</label><select id="f_link_qual"><option>Auto</option><option>1080p</option><option>720p</option><option>480p</option><option>360p</option></select></div></div>';break
+    }
+    case 'editLink':{
+      mTitle.textContent='Edit Stream Link';
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>URL</label><input id="f_link_url" value="'+(data.url||'')+'"></div>'+
+        '<div class="form-group"><label>Label</label><input id="f_link_label" value="'+(data.label||'Server')+'"></div>'+
+        '<div class="form-group"><label>Quality</label><select id="f_link_qual"><option'+(data.quality==='Auto'?' selected':'')+'>Auto</option><option'+(data.quality==='1080p'?' selected':'')+'>1080p</option><option'+(data.quality==='720p'?' selected':'')+'>720p</option><option'+(data.quality==='480p'?' selected':'')+'>480p</option><option'+(data.quality==='360p'?' selected':'')+'>360p</option></select></div>'+
+        '<div class="form-group" style="flex-direction:row;gap:8px"><label><input id="f_link_active" type="checkbox"'+(data.is_active?' checked':'')+'> Active</label></div></div>';break
+    }
+    case 'addEvent':{
+      mTitle.textContent='Add Live Event';
+      const chs=categoriesCache.length?[]:[];
+      fetch(API+'/admin/channels').then(r=>r.json()).then(chs=>{
+        const opts=chs.map(ch=>'<option value="'+ch.id+'">'+ch.name+'</option>').join('');
+        const sel=document.querySelector('#f_ev_channel');
+        if(sel)sel.innerHTML='<option value="">None</option>'+opts;
+      }).catch(()=>{});
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Event Title</label><input id="f_ev_title" placeholder="Cricket World Cup Final"></div>'+
+        '<div class="form-group"><label>Channel (optional)</label><select id="f_ev_channel"><option value="">None</option></select></div>'+
+        '<div class="form-group"><label>Starts At</label><input id="f_ev_starts" type="datetime-local"></div>'+
+        '<div class="form-group" style="flex-direction:row"><label><input id="f_ev_live" type="checkbox" checked> Is Live</label></div></div>';break
+    }
+    case 'editEvent':{
+      mTitle.textContent='Edit Live Event';
+      fetch(API+'/admin/channels').then(r=>r.json()).then(chs=>{
+        const opts=chs.map(ch=>'<option value="'+ch.id+'"'+(ch.id===data.channel_id?' selected':'')+'>'+ch.name+'</option>').join('');
+        const sel=document.querySelector('#f_ev_channel');
+        if(sel)sel.innerHTML='<option value="">None</option>'+opts;
+      }).catch(()=>{});
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Event Title</label><input id="f_ev_title" value="'+(data.title||'')+'"></div>'+
+        '<div class="form-group"><label>Channel (optional)</label><select id="f_ev_channel"><option value="">None</option></select></div>'+
+        '<div class="form-group"><label>Starts At</label><input id="f_ev_starts" type="datetime-local" value="'+(data.starts_at?data.starts_at.substring(0,16):'')+'"></div>'+
+        '<div class="form-group" style="flex-direction:row"><label><input id="f_ev_live" type="checkbox"'+(data.is_live?' checked':'')+'> Is Live</label></div></div>';break
+    }
+    case 'addConfig':{
+      mTitle.textContent='Add Config Key';
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Key</label><input id="f_cfg_key" placeholder="app_name"></div>'+
+        '<div class="form-group"><label>Value</label><input id="f_cfg_val" placeholder="MyApp"></div></div>';break
+    }
+    case 'addSchedule':{
+      mTitle.textContent='Add Auto-Refresh Schedule';
+      const cats=categoriesCache.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Schedule Name</label><input id="f_sched_name" placeholder="My IPTV Playlist"></div>'+
+        '<div class="form-group" style="grid-column:1/-1"><label>M3U URL</label><input id="f_sched_url" placeholder="https://example.com/playlist.m3u" style="width:100%"></div>'+
+        '<div class="form-group"><label>Category (optional)</label><select id="f_sched_cat"><option value="">Auto-create from group-title</option>'+cats+'</select></div>'+
+        '<div class="form-group"><label>Refresh Every (hours)</label><select id="f_sched_interval"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>24 hours (daily)</option><option value="48">48 hours</option><option value="72">72 hours</option></select></div></div>';break
+    }
+    case 'editSchedule':{
+      mTitle.textContent='Edit Schedule';
+      const cats2=categoriesCache.map(c=>'<option value="'+c.id+'"'+(c.id===data.target_category_id?' selected':'')+'>'+c.name+'</option>').join('');
+      mBody.innerHTML='<div class="form-grid"><div class="form-group"><label>Schedule Name</label><input id="f_sched_name" value="'+(data.name||'')+'"></div>'+
+        '<div class="form-group" style="grid-column:1/-1"><label>M3U URL</label><input id="f_sched_url" value="'+(data.url||'')+'" style="width:100%"></div>'+
+        '<div class="form-group"><label>Category</label><select id="f_sched_cat"><option value="">Auto-create</option>'+cats2+'</select></div>'+
+        '<div class="form-group"><label>Refresh Every</label><select id="f_sched_interval">'+
+          [1,6,12,24,48,72].map(h=>'<option value="'+h+'"'+(data.interval_hours==h?' selected':'')+'>'+h+' hours'+(h===24?' (daily)':'')+'</option>').join('')+'</select></div>'+
+        '<div class="form-group" style="flex-direction:row"><label><input id="f_sched_active" type="checkbox"'+(data.is_active?' checked':'')+'> Active</label></div></div>';break
+    }
+  }
+}
+
+async function modalSave(){
+  const btn=document.getElementById('modalSaveBtn');
+  if(btn.disabled)return;
+  btn.disabled=true;btn.textContent='Saving...';
+  const f=(id)=>document.getElementById(id);
+  const v=(id)=>f(id)?.value||'';
+  const c=(id)=>f(id)?.checked||false;
+  try{
+    let url,method,body;
+    switch(currentModal){
+      case 'addCategory':
+        url=API+'/admin/categories';method='POST';
+        body={name:v('f_cat_name'),slug:v('f_cat_slug'),icon_url:v('f_cat_icon'),sort_order:parseInt(v('f_cat_order')||'0')};
+        break;
+      case 'editCategory':
+        url=API+'/admin/categories/'+editId;method='PUT';
+        body={name:v('f_cat_name'),slug:v('f_cat_slug'),icon_url:v('f_cat_icon'),sort_order:parseInt(v('f_cat_order')||'0')};
+        break;
+      case 'addChannel':
+        url=API+'/admin/channels';method='POST';
+        body={category_id:parseInt(v('f_ch_cat')),name:v('f_ch_name'),logo:v('f_ch_logo'),is_live:c('f_ch_live'),featured:c('f_ch_featured')};
+        break;
+      case 'editChannel':
+        url=API+'/admin/channels/'+editId;method='PUT';
+        body={category_id:parseInt(v('f_ch_cat')),name:v('f_ch_name'),logo:v('f_ch_logo'),is_live:c('f_ch_live'),featured:c('f_ch_featured')};
+        break;
+      case 'addLink':
+        url=API+'/admin/links';method='POST';
+        body={channel_id:parseInt(v('f_link_channel')),url:v('f_link_url'),label:v('f_link_label'),quality:v('f_link_qual')};
+        break;
+      case 'editLink':
+        url=API+'/admin/links/'+editId;method='PUT';
+        body={url:v('f_link_url'),label:v('f_link_label'),quality:v('f_link_qual'),is_active:c('f_link_active')};
+        break;
+      case 'addEvent':
+        url=API+'/admin/live-events';method='POST';
+        body={title:v('f_ev_title'),channel_id:parseInt(v('f_ev_channel'))||null,starts_at:v('f_ev_starts')||null,is_live:c('f_ev_live')};
+        break;
+      case 'editEvent':
+        url=API+'/admin/live-events/'+editId;method='PUT';
+        body={title:v('f_ev_title'),channel_id:parseInt(v('f_ev_channel'))||null,starts_at:v('f_ev_starts')||null,is_live:c('f_ev_live')};
+        break;
+      case 'addConfig':
+        url=API+'/admin/config';method='PUT';
+        body={key:v('f_cfg_key'),value:v('f_cfg_val')};
+        break;
+      case 'addSchedule':
+        url=API+'/admin/schedules';method='POST';
+        body={name:v('f_sched_name'),url:v('f_sched_url'),target_category_id:parseInt(v('f_sched_cat'))||null,interval_hours:parseInt(v('f_sched_interval')||'24')};
+        break;
+      case 'editSchedule':
+        url=API+'/admin/schedules/'+editId;method='PUT';
+        body={name:v('f_sched_name'),url:v('f_sched_url'),target_category_id:parseInt(v('f_sched_cat'))||null,interval_hours:parseInt(v('f_sched_interval')||'24'),is_active:c('f_sched_active')};
+        break;
+      default:return;
+    }
+    const res=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!res.ok){const err=await res.json();throw new Error(err.error||'Request failed')}
+    toast('Saved successfully');
+    closeModal();
+    // Refresh relevant data
+    if(currentModal.includes('Category'))loadCategories();
+    if(currentModal.includes('Channel'))loadChannels();
+    if(currentModal.includes('Link'))loadLinks();
+    if(currentModal.includes('Event'))loadEvents();
+    if(currentModal==='addConfig')loadConfig();
+    if(currentModal.includes('Schedule'))loadSchedules();
+    loadAll();
+  }catch(e){toast(e.message,'error')}
+  finally{btn.disabled=false;btn.textContent='Save'}
+}
+
+function closeModal(){document.getElementById('modalOverlay').classList.remove('show')}
+
+// ===== CRUD HELPERS =====
+function editCategory(id){
+  const cat=categoriesCache.find(c=>c.id===id);
+  if(cat)showModal('editCategory',cat);
+}
+
+async function deleteCategory(id,name){
+  if(!confirm('Delete category "'+name+'" and all its channels/links?'))return;
+  try{
+    const res=await fetch(API+'/admin/categories/'+id,{method:'DELETE'});
+    if(!res.ok)throw new Error();
+    toast('Deleted '+name);loadCategories();loadAll();
+  }catch(e){toast('Failed to delete','error')}
+}
+
+function editChannel(id){
+  const ch=(window._allChannels||[]).find(c=>c.id===id);
+  if(ch)showModal('editChannel',ch);
+}
+
+async function deleteChannel(id,name){
+  if(!confirm('Delete channel "'+name+'" and all its links?'))return;
+  try{
+    const res=await fetch(API+'/admin/channels/'+id,{method:'DELETE'});
+    if(!res.ok)throw new Error();
+    toast('Deleted '+name);loadChannels();loadAll();
+  }catch(e){toast('Failed to delete','error')}
+}
+
+function editLink(id){
+  const chId=document.getElementById('linksChannelFilter').value;
+  fetch(API+'/admin/links/'+chId).then(r=>r.json()).then(links=>{
+    const link=links.find(l=>l.id===id);
+    if(link)showModal('editLink',link);
+  }).catch(()=>toast('Could not load link','error'));
+}
+
+async function deleteLink(id){
+  if(!confirm('Delete this stream link?'))return;
+  try{
+    const res=await fetch(API+'/admin/links/'+id,{method:'DELETE'});
+    if(!res.ok)throw new Error();
+    toast('Link deleted');loadLinks();
+  }catch(e){toast('Failed to delete','error')}
+}
+
+async function editEvent(id){
+  try{
+    const live=await fetch(API+'/live').then(r=>r.json());
+    const ev=live.events.find(e=>e.id===id);
+    if(ev)showModal('editEvent',ev);
+    else toast('Event not found','error');
+  }catch(e){toast('Failed to load event','error')}
+}
+
+async function deleteEvent(id){
+  if(!confirm('Delete this event?'))return;
+  try{
+    await fetch(API+'/admin/live-events/'+id,{method:'DELETE'});
+    toast('Event deleted');loadEvents();
+  }catch(e){toast('Failed to delete','error')}
+}
+
+function editConfig(key,value){
+  showModal('addConfig');
+  document.getElementById('modalTitle').textContent='Edit Config';
+  document.getElementById('f_cfg_key').value=key;
+  document.getElementById('f_cfg_key').disabled=true;
+  document.getElementById('f_cfg_val').value=value;
+}
+
+async function deleteConfig(key){
+  if(!confirm('Delete config key "'+key+'"?'))return;
+  try{
+    await fetch(API+'/admin/config/'+encodeURIComponent(key),{method:'DELETE'});
+    toast('Config deleted');loadConfig();
+  }catch(e){toast('Failed to delete','error')}
+}
+
+async function runHealthCheck(){
+  toast('Running health check on all streams...','info');
+  try{
+    const res=await fetch(API+'/admin/check-health',{method:'POST'});
+    const data=await res.json();
+    toast('✅ Checked '+data.checked+' links: '+data.healthy+' healthy, '+data.dead+' dead');
+    loadAll();
+    const tab=document.querySelector('.tab.active')?.dataset?.tab;
+    if(tab==='links')loadLinks();
+  }catch(e){toast('Health check failed','error')}
+}
+
+// ===== M3U IMPORT =====
+let _currentM3UMode = 'url';
+
+function showM3uMode(mode){
+  _currentM3UMode = mode;
+  document.getElementById('m3uUrlMode').style.display = mode==='url' ? 'block' : 'none';
+  document.getElementById('m3uTextMode').style.display = mode==='text' ? 'block' : 'none';
+  const btnUrl = document.getElementById('m3uToggleUrl');
+  const btnText = document.getElementById('m3uToggleText');
+  if(mode==='url'){
+    btnUrl.style.background='var(--accent)';btnUrl.style.color='#000';
+    btnText.style.background='var(--bg3)';btnText.style.color='var(--text2)';
+  } else {
+    btnText.style.background='var(--accent)';btnText.style.color='#000';
+    btnUrl.style.background='var(--bg3)';btnUrl.style.color='var(--text2)';
+  }
+}
+
+function loadM3UCategories(id='m3uCategory'){
+  const sel=document.getElementById(id);
+  if(!sel || sel.options.length>1)return;
+  fetch(API+'/categories').then(r=>r.json()).then(cats=>{
+    cats.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o)})
+  }).catch(()=>{})
+}
+
+function showM3UResults(data){
+  document.getElementById('m3uResults').style.display='block';
+  const s=data.stats;
+  document.getElementById('m3uStats').innerHTML=[
+    {l:'Total Parsed',v:data.totalParsed},{l:'Categories Created',v:s.categoriesCreated},
+    {l:'Channels Created',v:s.channelsCreated},{l:'Channels Skipped',v:s.channelsSkipped},
+    {l:'Links Added',v:s.linksAdded}
+  ].map(x=>'<div class="stat-card"><div class="value">'+x.v+'</div><div class="label">'+x.l+'</div></div>').join('');
+  document.getElementById('m3uSamples').innerHTML=data.sampleChannels.map(e=>
+    '<tr><td><strong style="color:var(--text)">'+e.name+'</strong></td><td>'+(e.group||'—')+'</td><td style="font-family:monospace;font-size:0.78rem;max-width:300px;overflow:hidden;text-overflow:ellipsis">'+e.url+'</td></tr>'
+  ).join('');
+  loadAll();loadCategories();
+}
+
+async function importM3U(mode){
+  const isUrl = mode === 'url';
+  const btn = document.getElementById(isUrl ? 'm3uImportBtn' : 'm3uTextImportBtn');
+  const status = document.getElementById(isUrl ? 'm3uStatus' : 'm3uTextStatus');
+  const catId = document.getElementById(isUrl ? 'm3uCategory' : 'm3uTextCategory').value;
+  
+  if(btn.disabled) return;
+  btn.disabled = true;
+  
+  if (isUrl) {
+    const url = document.getElementById('m3uUrl').value.trim();
+    if(!url.startsWith('http')){toast('Please enter a valid URL starting with http:// or https://','error');btn.disabled=false;return}
+    btn.textContent='⏳ Downloading...';status.textContent='Downloading playlist...';
+    try{
+      const res=await fetch(API+'/admin/import-m3u',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,targetCategoryId:catId||null})});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Import failed');
+      showM3UResults(data);
+      toast('✅ Imported '+data.stats.channelsCreated+' channels, '+data.stats.linksAdded+' links');
+      status.textContent='Done — '+data.totalParsed+' entries parsed';
+    }catch(e){toast(e.message,'error');status.textContent='Error: '+e.message}
+    finally{btn.disabled=false;btn.textContent='📥 Import from URL'}
+  } else {
+    const text = document.getElementById('m3uText').value.trim();
+    if(!text){toast('Please paste M3U playlist text first','error');btn.disabled=false;return}
+    if(!text.startsWith('#EXTM3U')){toast('Text must start with #EXTM3U header','error');btn.disabled=false;return}
+    btn.textContent='⏳ Parsing...';status.textContent='Parsing playlist...';
+    try{
+      const res=await fetch(API+'/admin/import-m3u-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text,targetCategoryId:catId||null})});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Import failed');
+      showM3UResults(data);
+      toast('✅ Imported '+data.stats.channelsCreated+' channels, '+data.stats.linksAdded+' links');
+      status.textContent='Done — '+data.totalParsed+' entries parsed';
+    }catch(e){toast(e.message,'error');status.textContent='Error: '+e.message}
+    finally{btn.disabled=false;btn.textContent='📥 Import from Text'}
+  }
+}
+
+// ===== SCHEDULES =====
+function loadSchedules(){
+  fetch(API+'/admin/schedules').then(r=>r.json()).then(async schedules=>{
+    const cats=await fetch(API+'/categories').then(r=>r.json());
+    const catMap={};cats.forEach(c=>catMap[c.id]=c.name);
+    document.getElementById('schedulesTable').innerHTML=schedules.length?schedules.map(s=>{
+      const lastResult=s.last_result?JSON.parse(s.last_result):null;
+      const lastRun=s.last_run_at?new Date(s.last_run_at+'Z').toLocaleString():'Never';
+      const resultHtml=lastResult?lastResult.error?'<span class="badge red">Error</span>':'<span class="badge green">'+lastResult.channelsCreated+' new</span>':'<span class="badge gray">Pending</span>';
+      return '<tr><td><strong style="color:var(--text)">'+s.name+'</strong></td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:0.78rem" title="'+s.url+'">'+s.url+'</td><td>Every '+s.interval_hours+'h</td><td style="font-size:0.78rem">'+lastRun+'</td><td>'+resultHtml+'</td><td>'+(s.is_active?'<span class="badge green">Active</span>':'<span class="badge gray">Paused</span>')+'</td><td class="actions">'+
+        '<button class="btn btn-sm btn-secondary" onclick="runSchedule('+s.id+')">▶️ Run</button> '+
+        '<button class="btn btn-sm btn-secondary" onclick="editSchedule('+s.id+','+JSON.stringify(s).replace(/"/g,"&quot;")+')">✏️</button> '+
+        '<button class="btn btn-sm btn-danger" onclick="deleteSchedule('+s.id+','+JSON.stringify(s.name).replace(/"/g,"&quot;")+')">🗑️</button></td></tr>'
+    }).join(''):'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px">No schedules yet. Add one to auto-refresh channels!</td></tr>';
+  }).catch(()=>document.getElementById('schedulesTable').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--red)">Failed to load</td></tr>')
+}
+
+async function runSchedule(id){
+  try{
+    const res=await fetch(API+'/admin/schedules/'+id+'/run',{method:'POST'});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error);
+    toast('✅ Schedule run complete');
+    loadSchedules();loadAll();
+  }catch(e){toast(e.message,'error')}
+}
+
+async function deleteSchedule(id,name){
+  if(!confirm('Delete schedule "'+name+'"?'))return;
+  try{
+    await fetch(API+'/admin/schedules/'+id,{method:'DELETE'});
+    toast('Schedule deleted');loadSchedules();
+  }catch(e){toast('Failed to delete','error')}
+}
+
+function editSchedule(id,data){
+  showModal('editSchedule',data);
+}
+
+// ===== CRASH LOGS =====
+async function loadCrashLogs(){
+  try{
+    const res=await fetch(API+'/admin/crash-logs?limit=200');
+    const data=await res.json();
+    document.getElementById('crashCount').textContent=data.total+' total';
+    document.getElementById('crashLogsTable').innerHTML=data.logs.length?
+      data.logs.map(log=>{
+        const msg=log.params?.message||'—';
+        const device=log.device_id||'—';
+        const time=log.created_at?new Date(log.created_at+'Z').toLocaleString():'—';
+        const typeClass=log.event_name==='crash'?'red':'orange';
+        const typeLabel=log.event_name==='crash'?'CRASH':log.event_name;
+        return '<tr><td style="font-size:0.78rem;white-space:nowrap">'+time+'</td>'+
+          '<td><span class="badge '+typeClass+'">'+typeLabel+'</span></td>'+
+          '<td style="font-family:monospace;font-size:0.78rem">'+device.substring(0,20)+'</td>'+
+          '<td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+msg.substring(0,120)+'</td>'+
+          '<td class="actions"><button class="btn btn-sm btn-secondary" onclick="showCrashDetail('+JSON.stringify(log).replace(/"/g,'&quot;')+')">📋</button></td></tr>';
+      }).join(''):
+      '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:20px">No crashes or errors reported yet</td></tr>';
+  }catch(e){document.getElementById('crashLogsTable').innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--red)">Failed to load: '+e.message+'</td></tr>'}
+}
+
+function showCrashDetail(log){
+  document.getElementById('crashDetailCard').style.display='block';
+  const time=log.created_at?new Date(log.created_at+'Z').toLocaleString():'Unknown';
+  const detail=JSON.stringify(log.params||{},null,2);
+  document.getElementById('crashDetailContent').textContent=
+    'Event: '+log.event_name+'\n'+
+    'Time: '+time+'\n'+
+    'Device: '+(log.device_id||'unknown')+'\n'+'─'.repeat(50)+'\n\n'+
+    'Parameters:\n'+detail;
+}
+
+// ===== INIT =====
+loadAll();
+loadCategories();
+</script>
+</body>
+</html>
